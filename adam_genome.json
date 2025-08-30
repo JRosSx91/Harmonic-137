@@ -6,10 +6,10 @@
     "mass_electron": 9.10938356e-31,
     "mass_muon": 1.883531594e-28,
     "mass_tauon": 3.16754e-27,
-    "mass_up_quark": 2.754727761084032e-30,
-    "mass_down_quark": 2.9729162964603248e-30,
-    "mass_strange_quark": 4.0315467447417654e-29,
-    "mass_charm_quark": 9.285232012596364e-28,
-    "mass_bottom_quark": 8.373036731740322e-28,
-    "mass_top_quark": 9.081127061421876e-26
+    "mass_up_quark": 2.208341532232491e-30,
+    "mass_down_quark": 2.9067044767988973e-30,
+    "mass_strange_quark": 9.40013875426096e-29,
+    "mass_charm_quark": 3.913609837008047e-28,
+    "mass_bottom_quark": 3.911244103921585e-28,
+    "mass_top_quark": 6.367670258986396e-27
 }

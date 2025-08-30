@@ -1,6 +1,7 @@
 use std::error::Error;
 use rand::prelude::*;
 use rand::Rng;
+use serde::Serialize;
 use std::f64::consts::PI;
 use std::fs;
 use serde::Deserialize;
@@ -36,7 +37,7 @@ lazy_static::lazy_static! {
 }
 
 // --- LEVEL 2: EL GENOMA DE UN UNIVERSO ---
-#[derive(Debug, Clone, Deserialize)] 
+#[derive(Debug, Clone, Deserialize, Serialize)] 
 struct CosmicLaw {
     G: f64,
     e: f64,
@@ -302,11 +303,10 @@ fn run_evolutionary_mode(seed_file: &str, num_generations: u32) -> Result<(), Bo
     let mut rng = thread_rng();
     
     const POPULATION_SIZE: usize = 100;
-    const MUTATION_RATE: f64 = 0.10; // 10% de probabilidad por gen
+    const MUTATION_RATE: f64 = 0.10;
     const TOURNAMENT_SIZE: usize = 3;
-    const HYPERMUTATION_CHANCE: f64 = 0.05; // 5% de las mutaciones serán 'saltos de fe'
+    const HYPERMUTATION_CHANCE: f64 = 0.05;
 
-    // Preparamos el archivo CSV para registrar los resultados
     let mut wtr = csv::Writer::from_path("evolution_data.csv")?;
     wtr.write_record(&["generation", "best_fitness"])?;
 
@@ -315,34 +315,33 @@ fn run_evolutionary_mode(seed_file: &str, num_generations: u32) -> Result<(), Bo
         .map(|_| adam_genome.mutate(&mut rng, MUTATION_RATE, HYPERMUTATION_CHANCE))
         .collect();
 
+    // MODIFICACIÓN 1: Declaramos la variable para el campeón aquí, fuera del bucle.
+    let mut final_champion_genome = adam_genome.clone();
+
     println!("Población inicial creada. Iniciando evolución...");
 
     // --- 3. BUCLE GENERACIONAL ---
     for generation in 0..num_generations {
-        // a. Evaluar a toda la población
         let mut evaluated_population: Vec<(CosmicLaw, f64)> = population.iter()
             .map(|laws| (laws.clone(), calculate_fitness(laws).0))
             .collect();
         
-        // Ordenamos para encontrar al campeón de esta generación
         evaluated_population.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
         
         let champion = &evaluated_population[0];
         
-        // Escribir los datos del campeón en el archivo CSV
         wtr.write_record(&[
             generation.to_string(),
             champion.1.to_string(),
         ])?;
         
-        // b, c. Crear la nueva generación
+        // MODIFICACIÓN 2: Actualizamos al campeón final en cada generación.
+        final_champion_genome = champion.0.clone();
+        
         let mut next_population = Vec::with_capacity(POPULATION_SIZE);
-        // Elitismo: El campeón pasa directamente a la siguiente generación sin mutar
         next_population.push(champion.0.clone());
 
-        // Llenar el resto de la población mediante selección y mutación
         for _ in 1..POPULATION_SIZE {
-            // Seleccionar un padre mediante torneo
             let mut tournament_contenders = Vec::with_capacity(TOURNAMENT_SIZE);
             for _ in 0..TOURNAMENT_SIZE {
                 let random_index = rng.gen_range(0..evaluated_population.len());
@@ -350,27 +349,29 @@ fn run_evolutionary_mode(seed_file: &str, num_generations: u32) -> Result<(), Bo
             }
             let parent = tournament_contenders.iter().max_by(|a, b| a.1.partial_cmp(&b.1).unwrap()).unwrap();
 
-            // Crear un hijo mutando al padre y añadirlo a la nueva población
             let child = parent.0.mutate(&mut rng, MUTATION_RATE, HYPERMUTATION_CHANCE);
             next_population.push(child);
         }
         
         population = next_population;
 
-        // Informar del progreso en la consola cada 10 generaciones
         if generation % 10 == 0 {
              println!("Generación: {}, Mejor Fitness: {:.6}", generation, champion.1);
         }
     }
     
-    // Asegurarse de que todos los datos se escriben en el disco
     wtr.flush()?;
     println!("--- EVOLUCIÓN COMPLETADA ---");
     println!("Resultados guardados en evolution_data.csv");
+
+    // MODIFICACIÓN 3: Ahora usamos la variable que sí existe fuera del bucle.
+    let json_output = serde_json::to_string_pretty(&final_champion_genome)?;
+    fs::write("champion_genome.json", json_output)?;
+    println!("Genoma del campeón final guardado en champion_genome.json");
+    
     Ok(())
 }
 
-// --- IMPLEMENTACIÓN DE LA LÓGICA DE MUTACIÓN (CON HIPERMUTACIÓN) ---
 impl CosmicLaw {
     /// Aplica una mutación a una copia del genoma, con posibilidad de hipermutación.
     fn mutate(&self, rng: &mut impl Rng, rate: f64, hypermutation_chance: f64) -> Self {

@@ -27,10 +27,6 @@ ax1.grid(True, linestyle='--', alpha=0.3)
 ax1.set_title('Progreso de la Optimización Evolutiva', fontsize=16)
 ax1.legend()
 
-min_fitness = log_data['best_fitness'].min()
-max_fitness = log_data['best_fitness'].max()
-ax1.set_ylim(min_fitness - 0.000005, max_fitness + 0.000005)
-
 # Mejorar la legibilidad de los números del eje Y si son muy parecidos
 plt.ticklabel_format(style='plain', axis='y', useOffset=False)
 
