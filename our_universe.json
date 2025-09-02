@@ -1,0 +1,15 @@
+{
+  "G": 6.6743e-11,
+  "e": 1.602176634e-19,
+  "alpha_s": 0.1179,
+  "alpha_w": 0.000011663787,
+  "mass_up_quark": 3.346e-30,
+  "mass_down_quark": 8.018e-30,
+  "mass_electron": 9.1093837015e-31,
+  "mass_charm_quark": 2.275e-27,
+  "mass_strange_quark": 1.692e-28,
+  "mass_muon": 1.883531627e-28,
+  "mass_top_quark": 3.078e-25,
+  "mass_bottom_quark": 7.504e-27,
+  "mass_tauon": 3.16754e-27
+}

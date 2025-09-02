@@ -1,0 +1,16 @@
+{
+  "alpha_calculated": 0.007297352576056936,
+  "alpha_inverse": 137.0359989568082,
+  "black_hole_potential": 0.11060075192869376,
+  "bohr_radius_pm": 52.91772100902672,
+  "chandrasekhar_solar_masses": 1003.6427544089714,
+  "complexity_level": 0,
+  "fitness": 0.0,
+  "heavy_elements": 0.9991525423728814,
+  "neutron_mass_mev": 10.873703417151685,
+  "nuclear_stability": 0.13667318073682416,
+  "proton_mass_mev": 8.25261465619138,
+  "stellar_viability": 0.990684040596179,
+  "universe": "Real Universe (PDG 2022)",
+  "universe_type": "Estéril"
+}

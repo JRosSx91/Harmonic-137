@@ -1,52 +1,157 @@
-# 🚀 The Harmonic 137
+# 🌌 Universo-Rust: The Harmonic 173 Project
 
-[![Simulation Status](https://img.shields.io/badge/simulation-Phase%201%20Complete-green.svg)](https://github.com/JRosSx91/Harmonic-137)
-[![Version](https://img.shields.io/badge/version-16.0-blue.svg)](
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+\![Version](https://www.google.com/search?q=https://img.shields.io/badge/version-v18.0%2520"The Architect"-blue.svg?style=for-the-badge)
+[](<https://www.google.com/search?q=%5Bhttps://arxiv.org/%5D(https://arxiv.org/)>)
 
-A cosmological simulator in Rust that explores the **Cosmic Natural Selection** hypothesis and the fundamental nature of physical constants.
+A cosmological simulator in Rust designed to explore the hypothesis of **Cosmic Natural Selection** and the emergence of fine-tuned physical constants.
 
-## 📜 The Theory: The Harmonic 137
+---
 
-Our fundamental premise is that the laws of physics are not an arbitrary set of constants, but the result of an evolutionary process on a cosmic scale. Universes "reproduce" through black holes, and with each new generation, their governing laws (`CosmicLaw`) can mutate.
+## 📖 Table of Contents
 
-The core hypothesis, "The Harmonic 137," posits that the dimensionless constants we observe (like the fine-structure constant, $\alpha \approx 1/137$) are "harmonics": fundamentally stable, resonant states that are favored by natural selection over eons.
+- [About The Project](https://www.google.com/search?q=%23about-the-project-%E2%9C%A8)
+- [Getting Started](https://www.google.com/search?q=%23getting-started-%F0%9F%9A%80)
+  - [Prerequisites](https://www.google.com/search?q=%23prerequisites)
+  - [Installation](https://www.google.com/search?q=%23installation)
+- [Usage](https://www.google.com/search?q=%23usage-%F0%9F%94%AC)
+  - [📚 Library Mode](https://www.google.com/search?q=%23-library-mode)
+  - [🎯 Alpha-Fixed Mode](https://www.google.com/search?q=%23-alpha-fixed-mode)
+  - [📐 Geometric Mode](https://www.google.com/search?q=%23-geometric-mode)
+  - [🗺️ Map Mode](https://www.google.com/search?q=%23%EF%B8%8F-map-mode)
+- [Project Structure](https://www.google.com/search?q=%23project-structure-%F0%9F%8F%97%EF%B8%8F)
+- [Roadmap](https://www.google.com/search?q=%23roadmap-%F0%9F%9B%A4%EF%B8%8F)
+- [Contributing](https://www.google.com/search?q=%23contributing-%F0%9F%A4%9D)
+- [License](https://www.google.com/search?q=%23license-%E2%9A%96%EF%B8%8F)
+- [Acknowledgments](https://www.google.com/search?q=%23acknowledgments-%F0%9F%99%8F)
 
-A universe's **fitness** is measured by its ability to form massive stars that collapse into black holes, thus enabling "reproduction."
+---
 
-## 🛠️ Current Project Status: Phase 1 Complete
+## About The Project ✨
 
-The current version (`v16.0`) has completed **Phase 1: Viability Landscape Mapping**.
+This project investigates a fundamental question: **Are the laws of physics a lucky accident, or the result of an evolutionary process on a cosmic scale?**
 
-- A brute-force simulation was run with 5 million universes featuring randomly generated physical laws.
-- We have discovered that only **Generation 1** matter appears to be viable under the explored parameters.
-- We have identified a **"Pinnacle of Viability"**: an extremely small and dense region in the parameter space where stable universes emerge.
-- We have isolated our champion, "Adam," a universe with a fitness score of ~0.59, right on the threshold of reproduction (set at 0.6).
+Our central thesis, **"The Harmonic 137"**, is built upon the theory of Cosmic Natural Selection. It posits that:
 
-## ⚙️ Getting Started
+1.  Universes "reproduce" through the creation of black holes, with each new universe inheriting the physical laws of its parent with slight mutations.
+2.  Over countless generations, a form of natural selection favors universes whose fundamental constants maximize the production of black holes.
+3.  The dimensionless constants we observe (like the fine-structure constant $\\alpha \\approx 1/137$) are not random but are evolutionary stable "harmonics" — resonant configurations that foster complexity and, ultimately, fecundity.
 
-1.  **Clone the Repository:**
+`universo-rust` is our laboratory. It's not an N-body simulation, but a tool to generate and evaluate entire universes, each with its own unique "Cosmic DNA" (`CosmicLaw`), to calculate their `fitness` for producing complexity and the conditions for reproduction.
+
+---
+
+## Getting Started 🚀
+
+To get a local copy up and running, follow these simple steps.
+
+### Prerequisites
+
+- **Rust Toolchain**: Install via `rustup`. [https://www.rust-lang.org/tools/install](https://www.rust-lang.org/tools/install)
+- **Python 3.x**: For running analysis and plotting scripts.
+
+### Installation
+
+1.  Clone the repo:
+
     ```bash
-    git clone [https://github.com/JRosSx91/Harmonic-137.git](https://github.com/JRosSx91/Harmonic-137.git)
+    git clone [https://github.com/your_username/universo-rust.git](https://www.google.com/search?q=https://github.com/your_username/universo-rust.git)
     cd universo-rust
     ```
-2.  **Run the Mapping Simulation:**
-    - This will generate the `landscape_data.csv` file. The execution may take some time.
-    ```bash
-    cargo run --release
-    ```
-3.  **Visualize the Results:**
-    - We recommend the interactive script for a better exploration of the data.
-    ```bash
-    pip install pandas plotly
-    python scripts/plot_interactive.py
-    ```
-    - An `interactive_landscape.html` file will be generated and will open in your browser.
 
-## 🗺️ Roadmap (The Inkwell)
+2.  Build the project in release mode for optimal performance:
 
-- ✅ **Phase 1:** Viability Landscape Mapping.
-- ⏳ **Phase 2:** **Evolutionary Simulation.** Use Adam's genome as a seed for an evolutionary simulation to see if the 0.6 fitness threshold can be crossed.
-- 📝 **Phase 3:** **Physics Engine Enhancements.** Implement a more sophisticated model for gravity (`G`) and black hole formation.
-- 🌌 **Phase 4:** **Exploration of New Premises.** Test deeper hypotheses (the primacy of Alpha, evolving constants, etc.).
-- 📚 **Phase 5:** **Documentation and Dissemination.** Formalize the project for potential publication.
+    ```bash
+    cargo build --release
+    ```
+
+    The executable will be located at `target/release/universo-rust`.
+
+---
+
+## Usage 🔬
+
+The simulator is controlled via a command-line interface with several modes to conduct different experiments.
+
+### 📚 Library Mode
+
+Scans "The Cosmic Library" by systematically testing universes with different values of the fine-structure constant $\\alpha$. This is the primary experiment to find "masterpiece" universes and test the special nature of 1/137.
+
+```bash
+cargo run --release -- library --min-alpha 130 --max-alpha 145 --samples-per-book 500
+```
+
+This will generate `cosmic_library.csv` with the results.
+
+### 🎯 Alpha-Fixed Mode
+
+Tests the "Primacy of Alpha" premise. It fixes $\\alpha$ to a specific value (e.g., 1/137) and then generates thousands of universes by varying other constants (`c`, `ħ`, `ε₀`) to see if complexity can still emerge.
+
+```bash
+cargo run --release -- alpha-fixed --alpha-denominator 137 --samples 10000
+```
+
+This generates `alpha_fixed_analysis.csv`.
+
+### 📐 Geometric Mode
+
+Explores the "5D Geometry" premise by varying speculative higher-dimensional parameters (like `spatial_curvature`) to see how they influence the fitness of the 4D universe.
+
+```bash
+cargo run --release -- geometric --samples 5000
+```
+
+This generates `geometric_analysis.csv`.
+
+### 🗺️ Map Mode
+
+Performs a broad, brute-force search of the parameter space, generating millions of random universes to map the overall "landscape" of viability.
+
+```bash
+cargo run --release -- map --universes 1000000
+```
+
+This generates `landscape_data_enhanced.csv`.
+
+---
+
+## Project Structure 🏗️
+
+The `v18.0` refactor organized the project into a clean, modular structure:
+
+- `src/core/`: Contains the fundamental data structures (`CosmicLaw`, `CosmicNarrative`).
+- `src/physics/`: Houses the `AdvancedPhysicsEngine` and the universal physical `constants`.
+- `src/sim_modes/`: Each simulation mode (`library`, `map`, etc.) lives in its own dedicated module.
+- `src/utils/`: Shared helper functions.
+- `src/main.rs`: The main entry point, handling only CLI parsing and dispatching commands.
+- `data/`: Output CSV files from the simulations.
+- `scripts/`: Python scripts for data analysis and visualization.
+
+---
+
+## Roadmap 🛤️
+
+- [x] **Phase 1:** Brute-Force Landscape Mapping
+- [ ] **Phase 2:** Implement Full Evolutionary Algorithm (`evolve` mode)
+- [ ] **Phase 3:** Further Physics Engine Refinements (based on AI auditor feedback)
+- [ ] **Phase 4:** Explore New Premises (Evolving Constants, Anthropic Gravitational Wells)
+- [ ] **Phase 5:** Publication & Official Documentation
+
+See the open issues for a full list of proposed features (and known issues).
+
+---
+
+## License ⚖️
+
+Distributed under the MIT License. See `LICENSE` for more information.
+
+---
+
+## Acknowledgments 🙏
+
+- Our invaluable AI colleagues, **Claude** and **ChatGPT**, for their critical insights and documentation assistance.
+- The Rust community for building an incredible ecosystem.
+- Pioneering physicists like Lee Smolin, whose ideas planted the seeds for this exploration.
+
+```
+
+```
