@@ -76,7 +76,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             samples,
         } => {sim_modes::alpha_fixed::run_alpha_fixed_mode(*alpha_denominator, *samples)?},
         Commands::Geometric { samples } => {sim_modes::geometric::run_geometric_mode(*samples)?},
-        Commands::Validate => {sim_modes::validate::run_validation_mode()?},
+        Commands::Validate => sim_modes::validate::run_scientific_validation_mode()?,
     }
 
     Ok(())

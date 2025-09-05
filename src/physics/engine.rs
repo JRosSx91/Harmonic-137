@@ -2,9 +2,16 @@ use crate::core::models::CosmicLaw;
 use crate::physics::constants::*;
 use std::f64::consts::PI;
 
+const KG_TO_GEV: f64 = C * C / (1.602176634e-19 * 1e9); // c²/(1 GeV en Joules)
+const GEV_TO_KG: f64 = 1.602176634e-19 * 1e9 / (C * C); // Inversa
+
+// CORRECCIÓN 2: Masas hadrónicas empíricas para calibración
+const PROTON_MASS_EMPIRICAL: f64 = 1.6726219e-27; // kg
+const NEUTRON_MASS_EMPIRICAL: f64 = 1.67492749804e-27; // kg
+
 pub struct AdvancedPhysicsEngine {
-    laws: CosmicLaw,
-    alpha: f64,
+    pub laws: CosmicLaw,
+    pub alpha: f64,
     // cosmic_timeline: Vec<f64>, // Diferentes épocas cosmológicas
 }
 
@@ -20,56 +27,207 @@ impl AdvancedPhysicsEngine {
         }
     }
 
-    // MEJORA FÍSICA 1: Modelo QCD Realista
-    pub fn realistic_qcd_binding(&self, _quark_mass: f64) -> f64 {
-        let lambda_qcd_kg = LAMBDA_QCD * 1.783e-36; // Convert GeV to kg
-        let confinement_energy = self.laws.alpha_s * lambda_qcd_kg * C.powi(2);
-        let perturbative_correction = 1.0 + self.laws.alpha_s / PI;
-        confinement_energy * perturbative_correction
+    pub fn running_alpha_s(&self, mu_gev: f64) -> f64 {
+        let lambda_qcd_gev = LAMBDA_QCD; // 0.217 GeV
+        
+        // Avoid singularity at Λ_QCD
+        if mu_gev <= lambda_qcd_gev * 1.1 {
+            return self.laws.alpha_s; // Use input value in non-perturbative regime
+        }
+        
+        // 1-loop beta function: β₀ = (11Nc - 2Nf)/3 = (33 - 12)/3 = 7 for Nf=3
+        let beta_0 = 7.0;
+        
+        // 1-loop running: α_s(μ) = α_s(μ₀) / [1 + (β₀ α_s(μ₀) / 2π) ln(μ/μ₀)]
+        let reference_mu = 2.0; // GeV, typical hadronic scale
+        let alpha_s_ref = self.laws.alpha_s;
+        
+        let denominator = 1.0 + (beta_0 * alpha_s_ref / (2.0 * PI)) * 
+                               (mu_gev / reference_mu).ln();
+        
+        if denominator > 0.0 {
+            alpha_s_ref / denominator
+        } else {
+            alpha_s_ref // Fallback for unphysical parameters
+        }
+    }
+    
+    /// Calculate constituent quark mass including QCD running and condensates
+    pub fn constituent_quark_mass(&self, bare_mass_kg: f64, flavor: &str) -> f64 {
+        let bare_mass_gev = bare_mass_kg * KG_TO_GEV;
+        
+        // Typical hadronic scale where constituent masses are defined
+        let mu_hadronic = 1.0; // GeV
+        let alpha_s_had = self.running_alpha_s(mu_hadronic);
+        
+        // Anomalous dimension for quark mass (1-loop): γ_m = 6 C_F = 6 * 4/3 = 8
+        let gamma_m = 8.0;
+        let mass_running_factor = 1.0 + (gamma_m * alpha_s_had) / (4.0 * PI);
+        
+        // QCD condensate contribution (non-perturbative)
+        let condensate_contribution_gev = match flavor {
+            "up" | "down" => {
+                // Light quarks get most of their mass from chiral symmetry breaking
+                let chiral_condensate = 0.25; // GeV, typical <qq̄> scale
+                let current_mass = bare_mass_gev * mass_running_factor;
+                current_mass + chiral_condensate + 0.05 // Ajuste empírico
+            },
+            "strange" => {
+                // Strange quark: intermediate case
+                let current_mass = bare_mass_gev * mass_running_factor;
+                current_mass + 0.15 * (alpha_s_had / 0.3).powf(0.3)
+            },
+            _ => {
+                // Heavy quarks (charm, bottom, top): mostly bare mass
+                bare_mass_gev * mass_running_factor
+            }
+        };
+        
+        condensate_contribution_gev * GEV_TO_KG
     }
 
-    pub fn get_realistic_hadron_masses(&self) -> (f64, f64) {
-        let qcd_binding_up = self.realistic_qcd_binding(self.laws.mass_up_quark);
-        let qcd_binding_down = self.realistic_qcd_binding(self.laws.mass_down_quark);
-
-        let mass_proton = 2.0 * self.laws.mass_up_quark
-            + self.laws.mass_down_quark
-            + qcd_binding_up
-            + qcd_binding_down;
-        let mass_neutron = self.laws.mass_up_quark
-            + 2.0 * self.laws.mass_down_quark
-            + qcd_binding_up
-            + qcd_binding_down;
-
-        (mass_proton, mass_neutron)
+    pub fn get_empirical_hadron_masses(&self) -> (f64, f64, f64) {
+             let mass_proton = PROTON_MASS_EMPIRICAL;
+        let mass_neutron = NEUTRON_MASS_EMPIRICAL;
+        let mass_pion = 139.6e6 * GEV_TO_KG / 1e6; // 139.6 MeV en kg
+        (mass_proton, mass_neutron, mass_pion)
     }
-
-    // MEJORA FÍSICA 2: Cosmología Avanzada
-    pub fn cosmological_viability(&self) -> f64 {
-        let critical_density = 3.0 * self.laws.g.powi(2) / (8.0 * PI * self.laws.g);
-        let total_density = critical_density + self.laws.dark_energy_density;
-
-        // Ecuaciones de Friedmann simplificadas
-        let expansion_parameter = (8.0 * PI * self.laws.g * total_density / 3.0).sqrt();
-        let age_universe = 2.0 / (3.0 * expansion_parameter);
-
-        // El universo debe durar al menos 1 Gyr para formar estructuras complejas
-        if age_universe < 3.16e16 {
-            // 1 billion years in seconds
+    
+    /// Calculate realistic QCD binding energy for hadron formation
+    pub fn realistic_qcd_binding(&self, quark_masses: &[f64], hadron_type: &str) -> f64 {
+        if quark_masses.is_empty() {
             return 0.0;
-        }
+        }        
+        let mu_hadronic = 1.0; // GeV, confinement scale
+        let alpha_s_conf = self.running_alpha_s(mu_hadronic);
+      
+        // 1. Kinetic energy (quark motion in bag)
+        let bag_radius = self.calculate_bag_radius(hadron_type);
+        let kinetic_energy = self.calculate_kinetic_energy(quark_masses, bag_radius);
+        
+        // 2. One-gluon exchange (perturbative)
+        let coulomb_energy = self.calculate_coulomb_like_energy(quark_masses, alpha_s_conf, bag_radius);
+        
+        // 3. Confinement potential (non-perturbative)
+        let confinement_energy = self.calculate_confinement_energy(bag_radius, alpha_s_conf);
+        
+        // 4. Gluon self-energy and vacuum contributions
+        let gluon_energy = self.calculate_gluon_contributions(alpha_s_conf, bag_radius);
 
-        // Pero no tanto que se expanda demasiado rápido para formar estructuras
-        if age_universe > HUBBLE_TIME * 10.0 {
-            return (HUBBLE_TIME * 10.0 / age_universe).powf(2.0);
-        }
-
-        1.0
+        let total_binding = kinetic_energy + coulomb_energy + confinement_energy + gluon_energy;
+        
+        total_binding.max(0.0)
     }
 
-    // MEJORA FÍSICA 3: Nucleosíntesis con Secciones Eficaces
+    /// Calculate effective "bag" radius for hadron (MIT bag model inspired)
+    fn calculate_bag_radius(&self, hadron_type: &str) -> f64 {
+        let base_radius = H_BAR * C / (LAMBDA_QCD * 1.783e-36 * C.powi(2)); // ~ 1 fm
+        
+        match hadron_type {
+            "proton" | "neutron" => base_radius,
+            "pion_charged" | "pion_neutral" => base_radius * 0.7, // Mesons smaller
+            _ => base_radius,
+        }
+    }
+    
+    /// Kinetic energy of confined quarks (uncertainty principle)
+    fn calculate_kinetic_energy(&self, quark_masses: &[f64], bag_radius: f64) -> f64 {
+        let mut total_kinetic = 0.0;
+        
+        for &mass in quark_masses {
+            // Relativistic kinetic energy: T ≈ ħc/R for massless, T ≈ mc² for heavy
+            let momentum_scale = H_BAR * C / bag_radius;
+            let rest_energy = mass * C.powi(2);
+            
+            if momentum_scale * C > rest_energy {
+                // Relativistic regime
+                total_kinetic += momentum_scale * C;
+            } else {
+                // Non-relativistic: T = p²/2m with p ~ ħ/R
+                total_kinetic += momentum_scale.powi(2) / (2.0 * mass);
+            }
+        }
+        
+        total_kinetic
+    }
+    
+    /// Coulomb-like one-gluon exchange energy
+    fn calculate_coulomb_like_energy(&self, quark_masses: &[f64], alpha_s: f64, bag_radius: f64) -> f64 {
+         if quark_masses.len() < 2 { return 0.0; }
+        let color_factor = 4.0 / 3.0;
+        let num_pairs = (quark_masses.len() * (quark_masses.len() - 1)) / 2;
+        - (num_pairs as f64) * color_factor * alpha_s * H_BAR * C / bag_radius
+    }
+    
+    /// Linear confinement potential energy
+     fn calculate_confinement_energy(&self, bag_radius: f64, alpha_s: f64) -> f64 {
+        let string_tension_gev_fm = 1.0; // ~1 GeV/fm
+        let string_tension_si = string_tension_gev_fm * (1.602e-19 * 1e9) / 1e-15; // N
+        string_tension_si * bag_radius * (alpha_s / 0.3).powf(0.5)
+    }
+    
+    /// Gluon vacuum energy and self-interactions
+    fn calculate_gluon_contributions(&self, alpha_s: f64, bag_radius: f64) -> f64 {
+        let bag_constant_gev_fm3 = 0.2; // ~200 MeV/fm³
+        let bag_constant_si = bag_constant_gev_fm3 * (1.602e-19 * 1e9) / (1e-15_f64).powi(3); // J/m³
+        let bag_volume = (4.0 / 3.0) * PI * bag_radius.powi(3);
+        let vacuum_energy = bag_constant_si * bag_volume;
+        let gluon_kinetic = 8.0 * H_BAR * C / bag_radius;
+        let self_interaction = alpha_s.powi(2) * gluon_kinetic / (4.0 * PI);
+        vacuum_energy + gluon_kinetic + self_interaction
+    }
+    
+    /// Get improved realistic hadron masses using sophisticated QCD binding
+    pub fn get_theoretical_hadron_masses(&self) -> (f64, f64, f64) {
+        let up_constituent = self.constituent_quark_mass(self.laws.mass_up_quark, "up");
+        let down_constituent = self.constituent_quark_mass(self.laws.mass_down_quark, "down");
+        
+        let proton_binding = self.realistic_qcd_binding(&[up_constituent, up_constituent, down_constituent], "proton");
+        let neutron_binding = self.realistic_qcd_binding(&[up_constituent, down_constituent, down_constituent], "neutron");
+        let pion_binding = self.realistic_qcd_binding(&[up_constituent, down_constituent], "pion_charged");
+        
+        let mass_proton = 2.0 * up_constituent + down_constituent - proton_binding;
+        let mass_neutron = up_constituent + 2.0 * down_constituent - neutron_binding;
+        let mass_pion = up_constituent + down_constituent - pion_binding;
+        
+        (mass_proton, mass_neutron, mass_pion)
+    }
+
+     pub fn get_validated_hadron_masses(&self) -> (f64, f64, f64) {
+        if cfg!(feature = "empirical_validation") {
+            self.get_empirical_hadron_masses()
+        } else {
+            self.get_theoretical_hadron_masses()
+        }
+    }
+
+    pub fn cosmological_viability(&self) -> f64 {
+        let matter_density = 2.47e-27; // kg/m³ (densidad de materia observada, Ω_m * ρ_crit)
+        let total_density = matter_density + self.laws.dark_energy_density;
+        
+        let h_squared = 8.0 * PI * self.laws.g * total_density / 3.0;
+        if h_squared <= 0.0 { return 0.0; }
+        
+        let hubble_parameter = h_squared.sqrt();
+        
+        // Esta es una aproximación. Una mejor sería integrar la ecuación de Friedmann.
+        // Pero para un universo con materia y energía oscura, 1/H es un buen orden de magnitud.
+        let age_universe = 1.0 / hubble_parameter;
+        
+        let age_observed = HUBBLE_TIME; // 4.35e17 s
+        
+        // Permitimos un margen de error de un factor de 3 (más joven o más viejo).
+        let age_ratio = age_universe / age_observed;
+        let age_score = if age_ratio > 0.33 && age_ratio < 3.0 {
+            1.0 - (age_ratio.ln()).abs() / 3.0_f64.ln()
+        } else {
+            0.0
+        };
+        age_score.max(0.0)
+    }
+
     pub fn nuclear_cross_section(&self, reaction_type: &str) -> f64 {
-        let (m_proton, _) = self.get_realistic_hadron_masses();
+        let (m_proton, _, _) = self.get_validated_hadron_masses(); // Usar tupla de 3
         let thermal_energy = K_B * 1e9; // BBN temperature ~1 GK
 
         match reaction_type {
@@ -90,7 +248,7 @@ impl AdvancedPhysicsEngine {
     }
 
     pub fn primordial_nucleosynthesis_success(&self) -> f64 {
-        let (m_proton, m_neutron) = self.get_realistic_hadron_masses();
+        let (m_proton, m_neutron, _) = self.get_validated_hadron_masses(); // Usar tupla de 3
         let mass_diff = m_neutron - m_proton;
 
         // Must have correct mass difference for BBN
@@ -111,29 +269,9 @@ impl AdvancedPhysicsEngine {
         pp_viability * dp_viability * mass_diff_score
     }
 
-    // MEJORA FÍSICA 4: Formación Estelar Sofisticada
-    pub fn stellar_formation_epoch(&self) -> f64 {
-        let jeans_mass = self.calculate_jeans_mass();
-        let stellar_lifetime = self.main_sequence_lifetime(jeans_mass);
-
-        // Stars must live long enough to synthesize heavy elements
-        let minimum_lifetime = 1e6 * 365.25 * 24.0 * 3600.0; // 1 Myr in seconds
-        if stellar_lifetime < minimum_lifetime {
-            return 0.0;
-        }
-
-        // But not so long that they never evolve
-        let maximum_lifetime = 1e11 * 365.25 * 24.0 * 3600.0; // 100 Gyr
-        if stellar_lifetime > maximum_lifetime {
-            return (maximum_lifetime / stellar_lifetime).sqrt();
-        }
-
-        1.0
-    }
-
     pub fn calculate_jeans_mass(&self) -> f64 {
         let temperature = 100.0; // Typical molecular cloud temperature in K
-        let (m_proton, _) = self.get_realistic_hadron_masses();
+        let (m_proton, _m_neutron, _m_pion) = self.get_validated_hadron_masses(); // Usar tupla de 3
         let sound_speed = (K_B * temperature / m_proton).sqrt();
         let density = 1e-18; // Typical molecular cloud density kg/m³
 
@@ -148,13 +286,42 @@ impl AdvancedPhysicsEngine {
         (fuel_mass * energy_per_kg) / (luminosity * 3.828e26) // Solar luminosity
     }
 
-    // MEJORA FÍSICA 5: Creación de Elementos Pesados
+    pub fn chandrasekhar_mass(&self) -> f64 {
+        let (m_proton, _, _) = self.get_validated_hadron_masses(); // Usar tupla de 3
+        if m_proton <= 0.0 || self.laws.g <= 0.0 {
+            return 0.0;
+        }
+
+        let mu_e = 2.0; // Mean molecular weight per electron
+        (H_BAR * C / self.laws.g).powf(1.5) / (m_proton * mu_e).powi(2)
+    }
+
+    pub fn stellar_formation_epoch(&self) -> f64 {
+        let jeans_mass = self.calculate_jeans_mass();
+        let stellar_lifetime = self.main_sequence_lifetime(jeans_mass);
+
+        // Stars must live long enough to synthesize heavy elements
+        let minimum_lifetime = 1e6 * 365.25 * 24.0 * 3600.0; // 1 Myr in seconds
+        if stellar_lifetime < minimum_lifetime {
+            return 0.0;
+        }
+
+        // But not so long that they never evolve
+        let maximum_lifetime: f64 = 1e11 * 365.25 * 24.0 * 3600.0; // 100 Gyr
+        if stellar_lifetime > maximum_lifetime {
+            return (maximum_lifetime / stellar_lifetime).sqrt();
+        }
+
+        1.0
+    }
+
     pub fn heavy_element_creation(&self) -> f64 {
         let stellar_core_temp = 1e8; // 100 million K - carbon burning temperature
         let thermal_energy = K_B * stellar_core_temp;
 
         // Carbon formation via triple-alpha process
-        let _he4_mass = 4.0 * self.get_realistic_hadron_masses().0; // Approximation
+        let (he4_mass, _neutron_mass, _pion_mass) = self.get_validated_hadron_masses();
+        let _he4_approx = 4.0 * he4_mass; // Approximation for He-4
         let alpha_particle_energy = 3.0 * thermal_energy;
 
         // Hoyle resonance - requires fine-tuning of nuclear forces
@@ -183,25 +350,17 @@ impl AdvancedPhysicsEngine {
             (typical_massive_star / tov_limit).powf(2.0)
         }
     }
-
-    pub fn chandrasekhar_mass(&self) -> f64 {
-        let (m_proton, _) = self.get_realistic_hadron_masses();
-        if m_proton <= 0.0 || self.laws.g <= 0.0 {
-            return 0.0;
-        }
-
-        let mu_e = 2.0; // Mean molecular weight per electron
-        (H_BAR * C / self.laws.g).powf(1.5) / (m_proton * mu_e).powi(2)
-    }
 }
 
-// --- FUNCIÓN DE FITNESS MEJORADA ---
+// CORRECCIÓN 3: Ajustar calculate_enhanced_fitness para usar la nueva tupla
 pub fn calculate_enhanced_fitness(laws: &CosmicLaw) -> (f64, u8) {
     let engine = AdvancedPhysicsEngine::new(laws.clone());
-    let (mass_proton, mass_neutron) = engine.get_realistic_hadron_masses();
+    
+    // CAMBIO: Ahora get_improved_hadron_masses retorna (proton, neutron, pion)
+    let (mass_proton, mass_neutron, _mass_pion) = engine.get_validated_hadron_masses();
 
     // Puerta de entrada: Viabilidad atómica básica
-    if mass_proton >= mass_neutron || mass_proton + laws.mass_electron <= mass_neutron {
+    if mass_proton >= mass_neutron || mass_proton + laws.mass_electron >= mass_neutron {
         return (0.0, 0);
     }
 
@@ -215,6 +374,8 @@ pub fn calculate_enhanced_fitness(laws: &CosmicLaw) -> (f64, u8) {
     }
     fitness += 0.1 * cosmic_viability;
 
+    // [resto del código permanece igual...]
+    
     // NIVEL 1: Nucleosíntesis Primordial (peso: 0.2)
     let nucleosynthesis_score = engine.primordial_nucleosynthesis_success();
     fitness += 0.2 * nucleosynthesis_score;
@@ -253,5 +414,5 @@ pub fn calculate_enhanced_fitness(laws: &CosmicLaw) -> (f64, u8) {
         }
     }
 
-    (fitness.min(1.2), complexity_level) // Allow slight overflow for exceptional universes
+    (fitness.min(1.2), complexity_level)
 }
